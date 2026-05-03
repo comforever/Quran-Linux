@@ -1,0 +1,41 @@
+app-id: org.saad.QuranLinux
+runtime: org.gnome.Platform
+runtime-version: '45'
+sdk: org.gnome.Sdk
+command: start-app
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --share=network
+
+modules:
+  - name: quran-linux
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/bin
+      - mkdir -p /app/share/quran-linux
+      - cp -rv * /app/share/quran-linux/
+      - |
+        echo "#!/bin/bash
+        gjs -c \"
+        imports.gi.versions.Gtk = '4.0';
+        imports.gi.versions.WebKit = '6.0';
+        const { Gtk, WebKit, GLib } = imports.gi;
+        Gtk.init();
+        const loop = new GLib.MainLoop(null, false);
+        const win = new Gtk.Window({ title: 'المصحف الشامل 2026' });
+        win.set_default_size(1200, 800);
+        const view = new WebKit.WebView();
+        view.load_uri('file:///app/share/quran-linux/Index.html');
+        win.set_child(view);
+        win.connect('close-request', () => { loop.quit(); });
+        win.present();
+        loop.run();
+        \" " > /app/bin/start-app
+      - chmod +x /app/bin/start-app
+    sources:
+      - type: dir
+        path: .
